@@ -2,7 +2,7 @@ import fs from 'fs';
 
 import * as ts from 'typescript';
 
-import type {FontDefinition, FontItem} from 'src';
+import type {FontDefinition, FontItem} from '..';
 
 /**
  * The font css generator.
@@ -16,8 +16,8 @@ export class FontCSSGenerator {
      * @param prefix           The font loading prefix path.
      */
     constructor(
-        readonly globalStylesPath = './src/utils/globalStyles.ts',
-        readonly outputPath = './src/assets/fonts/fonts.css',
+        readonly globalStylesPath = './src/client/ui/utils/globalStyles.ts',
+        readonly outputPath = './src/client/ui/assets/fonts/fonts.css',
         readonly prefix = ''
     ) {}
 
@@ -129,7 +129,7 @@ export class FontCSSGenerator {
             }
         }
 
-        // eslint-disable-next-line node/no-sync, security/detect-non-literal-fs-filename
+        // eslint-disable-next-line security/detect-non-literal-fs-filename, n/no-sync
         fs.writeFileSync(this.outputPath, css);
     }
 }

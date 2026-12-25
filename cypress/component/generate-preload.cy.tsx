@@ -1,7 +1,7 @@
 import React from 'react';
 
 import {getFontThemeList, preloadFonts} from '../../src/index';
-import {fileType, fontsDefault, fullError, noPreload} from '../fixtures/fontDefinitions';
+import {fileType, fontsDefault, fullError, multipleFiles, noPreload} from '../fixtures/fontDefinitions';
 
 describe('Preload Tag Generation', () => {
     context('Preload Fonts', () => {
@@ -32,12 +32,20 @@ describe('Preload Tag Generation', () => {
             cy.mount(<head>{preloadFonts(fileType)}</head>);
             cy.get('head').find('link').eq(0).should('have.attr', 'type', 'font/collection');
             cy.get('head').find('link').eq(1).should('have.attr', 'type', 'font/collection');
-            cy.get('head').find('link').eq(2).should('have.attr', 'type', 'font/sfnt');
-            cy.get('head').find('link').eq(3).should('have.attr', 'type', 'font/sfnt');
+            cy.get('head').find('link').eq(2).should('have.attr', 'type', 'image/svg+xml');
+            cy.get('head').find('link').eq(3).should('have.attr', 'type', 'image/svg+xml');
             cy.get('head').find('link').eq(4).should('have.attr', 'type', 'font/woff2');
             cy.get('head').find('link').eq(5).should('have.attr', 'type', 'font/woff');
             cy.get('head').find('link').eq(6).should('have.attr', 'type', 'font/ttf');
             cy.get('head').find('link').eq(7).should('have.attr', 'type', 'font/otf');
+            cy.get('head').find('link').eq(8).should('have.attr', 'type', 'application/vnd.ms-fontobject');
+        });
+
+        it('Should preload only the first file of a font with several files.', () => {
+            cy.mount(<head>{preloadFonts(multipleFiles)}</head>);
+            cy.get('head').find('link').should('have.length', 1);
+            cy.get('head').find('link').should('have.attr', 'href', '/fonts/lato-bold.woff2');
+            cy.get('head').find('link').should('have.attr', 'type', 'font/woff2');
         });
 
         it('Should throw if fonts cant get parsed', () => {

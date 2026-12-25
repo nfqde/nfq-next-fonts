@@ -29,6 +29,25 @@ export const noPreload = configureFonts({
     ]
 });
 
+export const multipleFiles = configureFonts({
+    Lato: [
+        {
+            fontDisplay: 'swap',
+            fontStyle: 'normal',
+            fontWeight: 'bold',
+            preload: true,
+            src: ['/fonts/lato-bold.woff2', '/fonts/lato-bold.woff']
+        },
+        {
+            fontDisplay: 'swap',
+            fontStyle: 'normal',
+            fontWeight: 'normal',
+            preload: true,
+            src: []
+        }
+    ]
+});
+
 export const fontsDefault = configureFonts({
     Lato: [
         {
@@ -118,6 +137,15 @@ export const fileType = configureFonts({
             fontWeight: 'bold',
             preload: true,
             src: '/fonts/lato-bold.otf'
+        }
+    ],
+    Verdana: [
+        {
+            fontDisplay: 'swap',
+            fontStyle: 'normal',
+            fontWeight: 'bold',
+            preload: true,
+            src: '/fonts/lato-bold.eot'
         }
     ]
 });
