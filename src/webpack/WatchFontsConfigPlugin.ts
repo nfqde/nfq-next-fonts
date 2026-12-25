@@ -32,7 +32,6 @@ export class WatchFontsConfigPlugin {
             generator.generate();
         });
         compiler.hooks.watchRun.tap('WatchFontsConfigPlugin', compilation => {
-            // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
             if (!compilation.modifiedFiles) {
                 return;
             }

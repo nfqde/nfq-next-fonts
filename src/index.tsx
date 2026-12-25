@@ -42,6 +42,7 @@ interface Options {
 
 /**
  * Preloads fonts.
+ * For a font with several files (an array `src`), only the first file is preloaded: the browser uses the first format it supports, so the list is in order of preference.
  *
  * @param fontDefinitions The font definitions.
  * @param options         The options.
@@ -56,16 +57,16 @@ export const preloadFonts = (
     .values(fontDefinitions)
     .filter(font => font.some(({preload}) => preload))
     .map(font => font.filter(({preload}) => preload))
-    .flatMap(font => font.map(({src}) => (
+    .flatMap(font => font.flatMap(({src}) => [src].flat().slice(0, 1).map(file => (
         <link
-            key={src as string}
+            key={file}
             as="font"
             crossOrigin="anonymous"
-            href={`${prefix}${src as string}`}
+            href={`${prefix}${file}`}
             rel="preload"
-            type={getFontType(src as string)}
+            type={getFontType(file)}
         />
-    )));
+    ))));
 
 /**
  * Gets the font type.
@@ -83,7 +84,7 @@ const getFontType = (font: string): string => {
             return 'font/collection';
         case 'svg':
         case 'svgz':
-            return 'font/sfnt';
+            return 'image/svg+xml';
         case 'woff2':
             return 'font/woff2';
         case 'woff':
@@ -92,6 +93,8 @@ const getFontType = (font: string): string => {
             return 'font/ttf';
         case 'otf':
             return 'font/otf';
+        case 'eot':
+            return 'application/vnd.ms-fontobject';
         case undefined:
         default:
             throw new Error(`Unknown font type: ${ending!}`);

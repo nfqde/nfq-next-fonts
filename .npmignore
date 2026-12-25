@@ -7,6 +7,7 @@ babel.config.js
 .eslintrc
 .eslintrc.js
 .eslintrc.json
+eslint.config.mjs
 
 # git
 .github
@@ -23,6 +24,7 @@ horusec-config.json
 
 # builds
 tsconfig.json
+tsconfig-build.json
 tsconfig.tsbuildinfo
 rollup.config.mjs
 
@@ -32,3 +34,4 @@ src
 
 .npmrc
 **/*.map
+.history
