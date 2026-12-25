@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [1.7.3](https://github.com/nfqde/nfq-next-fonts/compare/v1.7.2...v1.7.3) (2026-12-25)
+
+
+### Bug Fixes
+
+* **Deps:** update deps ([#36](https://github.com/nfqde/nfq-next-fonts/issues/36)) ([acb444c](https://github.com/nfqde/nfq-next-fonts/commit/acb444c924e339b3a278d948979af43187654ded))
+
 ### [1.7.2](https://github.com/nfqde/nfq-next-fonts/compare/v1.7.1...v1.7.2) (2026-03-23)
 
 
