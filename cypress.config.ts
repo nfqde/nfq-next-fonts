@@ -1,6 +1,12 @@
 /* eslint-disable @typescript-eslint/no-unsafe-call */
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+
 import coverage from '@cypress/code-coverage/task';
 import {defineConfig} from 'cypress';
+
+import {FontCSSGenerator} from './src/webpack/FontCSSGenerator';
 
 import type {Configuration} from 'webpack';
 
@@ -69,6 +75,31 @@ export default defineConfig({
          */
         setupNodeEvents(on, config) {
             coverage(on, config);
+            on('task', {
+                /**
+                 * Runs the css generator on a global styles file and returns the css it writes.
+                 * The css goes to a temporary file that is removed again.
+                 *
+                 * @param globalStylesPath The path of the global styles file, relative to the repository.
+                 * @returns The generated css.
+                 */
+                generateFontCss(globalStylesPath: string) {
+                    const outputPath = path.join(os.tmpdir(), `nfq-next-fonts-${process.pid}-${Date.now()}.css`);
+
+                    try {
+                        new FontCSSGenerator(globalStylesPath, outputPath).generate();
+
+                        // eslint-disable-next-line n/no-sync, security/detect-non-literal-fs-filename
+                        return fs.readFileSync(outputPath, 'utf8');
+                    } finally {
+                        // eslint-disable-next-line n/no-sync, security/detect-non-literal-fs-filename
+                        if (fs.existsSync(outputPath)) {
+                            // eslint-disable-next-line n/no-sync, security/detect-non-literal-fs-filename
+                            fs.unlinkSync(outputPath);
+                        }
+                    }
+                }
+            });
 
             return config;
         }
