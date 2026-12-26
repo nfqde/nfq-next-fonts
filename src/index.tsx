@@ -10,31 +10,75 @@ export interface FontItem {
     src: `/fonts/${string}.${string}`[] | `/fonts/${string}.${string}`;
 }
 
-export type FontDefinition<Type extends Record<string, FontItem[]>> = {
-    [Property in keyof Type]: FontItem[];
-};
+/**
+ * The `FontFamilies` type maps every font family name to the files of that family.
+ * The key is the real family name (`Lato`) and becomes the `font-family` name in the generated css.
+ */
+export type FontFamilies = Record<string, FontItem[]>;
 
-export type FontList<Type> = {
-    [Property in keyof Type]: `'${string}', Arial, sans-serif`;
+/**
+ * The `FontConfig` type describes the whole font configuration.
+ * `families` defines every font family once, `usages` names the family every usage (`Headline`, `Paragraph`) uses.
+ */
+export interface FontConfig<
+    Families extends FontFamilies = FontFamilies,
+    Usages extends Record<string, keyof Families & string> = Record<string, keyof Families & string>
+> {
+    /**
+     * The `families` property defines every font family with all its files (weights, styles).
+     * Every file is registered once in the css and preloaded at most once, however many usages share the family.
+     */
+    families: Families;
+    /**
+     * The `usages` property maps every usage name to one of the families above.
+     * Components use the usage names through the theme, so a design change of a font only touches this mapping.
+     */
+    usages: Usages;
+}
+
+/**
+ * The `FontList` type is the theme object `getFontThemeList` creates: every usage with the `font-family` value of its family.
+ */
+export type FontList<Config extends FontConfig> = {
+    [Usage in keyof Config['usages']]: `'${Config['usages'][Usage]}', Arial, sans-serif`;
 };
 
 /**
- * Configuration Helper for fonts.
+ * Configuration helper for fonts.
+ * It returns the configuration as it is; its job is the typing: every file is checked against `FontItem` and every usage must name one of the families.
  *
- * @param config The font configuration.
+ * @param config The font configuration with the families and the usages.
  * @returns The font configuration.
+ *
+ * @example
+ * ```ts
+ * export const fontDefinitions = configureFonts({
+ *     families: {Lato: [{fontDisplay: 'swap', fontStyle: 'normal', fontWeight: 'bold', preload: true, src: '/fonts/lato-bold.woff2'}]},
+ *     usages: {Headline: 'Lato', Paragraph: 'Lato'}
+ * });
+ * ```
  */
-export const configureFonts = <T extends FontDefinition<T>>(config: T): T => config;
+export const configureFonts = <
+    const Families extends FontFamilies,
+    const Usages extends Record<string, NoInfer<keyof Families & string>>
+>(
+    config: FontConfig<Families, Usages>
+): FontConfig<Families, Usages> => config;
 
 /**
- * Gets the font theme.
+ * Gets the font theme: the `font-family` value of every usage.
  *
  * @param config The font configuration.
- * @returns The font theme.
+ * @returns An object with every usage and `'<Family>', Arial, sans-serif` as its value.
+ *
+ * @example
+ * ```ts
+ * getFontThemeList(fontDefinitions); // {Headline: "'Lato', Arial, sans-serif", Paragraph: "'Lato', Arial, sans-serif"}
+ * ```
  */
-export const getFontThemeList = <T extends FontDefinition<T>>(config: T): FontList<T> => Object.fromEntries(
-    Object.entries(config).map(([key]) => [key, `'${key}', Arial, sans-serif`])
-) as FontList<T>;
+export const getFontThemeList = <Config extends FontConfig>(config: Config): FontList<Config> => Object.fromEntries(
+    Object.entries(config.usages).map(([usage, family]) => [usage, `'${family}', Arial, sans-serif`])
+) as FontList<Config>;
 
 interface Options {
     prefix?: string;
@@ -42,31 +86,34 @@ interface Options {
 
 /**
  * Preloads fonts.
+ * It renders one preload tag for every file of the families that is marked with `preload: true`, each file only once.
  * For a font with several files (an array `src`), only the first file is preloaded: the browser uses the first format it supports, so the list is in order of preference.
  *
- * @param fontDefinitions The font definitions.
- * @param options         The options.
- * @param options.prefix  An optional font prefix for the url.
- *
+ * @param config         The font configuration.
+ * @param options        The options.
+ * @param options.prefix An optional font prefix for the url.
  * @returns An array of font links.
+ *
+ * @example
+ * ```tsx
+ * <Head>{preloadFonts(fontDefinitions)}</Head>
+ * ```
  */
-export const preloadFonts = (
-    fontDefinitions: FontDefinition<Record<string, FontItem[]>>,
-    {prefix = ''}: Options = {}
-) => Object
-    .values(fontDefinitions)
-    .filter(font => font.some(({preload}) => preload))
-    .map(font => font.filter(({preload}) => preload))
-    .flatMap(font => font.flatMap(({src}) => [src].flat().slice(0, 1).map(file => (
-        <link
-            key={file}
-            as="font"
-            crossOrigin="anonymous"
-            href={`${prefix}${file}`}
-            rel="preload"
-            type={getFontType(file)}
-        />
-    ))));
+export const preloadFonts = (config: FontConfig, {prefix = ''}: Options = {}) => Array.from(new Set(
+    Object.values(config.families)
+        .flat()
+        .filter(({preload}) => preload)
+        .flatMap(({src}): string[] => [src].flat().slice(0, 1))
+), file => (
+    <link
+        key={file}
+        as="font"
+        crossOrigin="anonymous"
+        href={`${prefix}${file}`}
+        rel="preload"
+        type={getFontType(file)}
+    />
+));
 
 /**
  * Gets the font type.

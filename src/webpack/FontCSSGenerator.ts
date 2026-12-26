@@ -2,7 +2,7 @@ import fs from 'fs';
 
 import * as ts from 'typescript';
 
-import type {FontDefinition, FontItem} from '..';
+import type {FontConfig} from '..';
 
 /**
  * The font css generator.
@@ -75,61 +75,81 @@ export class FontCSSGenerator {
     }
 
     /**
-     * Generate the font css.
+     * Reads the font configuration from the global styles file.
+     * It finds `export const fontDefinitions = configureFonts({...});` in the syntax tree, takes the argument of the call and evaluates it on its own.
+     * The argument has to be written as pure literals, because nothing else of the file is evaluated.
+     *
+     * @returns The font configuration, or null when the file has no `fontDefinitions` export in this form.
+     *
+     * @example
+     * ```ts
+     * const config = generator.readConfig();
+     * ```
      */
-    generate() {
-        const program = ts.createProgram(
-            [this.globalStylesPath],
-            {compilerOptions: {moduleResolution: ['node']}}
-        );
+    readConfig() {
+        const program = ts.createProgram([this.globalStylesPath], {});
         const source = program.getSourceFile(this.globalStylesPath);
         const printer = ts.createPrinter({newLine: ts.NewLineKind.LineFeed});
-        let transpiledFonts = '{}';
+        let argument: ts.Expression | undefined;
 
         ts.forEachChild(source!, node => {
-            if (ts.isVariableStatement(node)) {
-                if (
-                    node.modifiers?.[0]?.kind === ts.SyntaxKind.ExportKeyword
-                    && (node.declarationList.declarations[0].name as ts.Identifier).escapedText === 'fontDefinitions'
-                ) {
-                    const functionSource = printer.printNode(ts.EmitHint.Unspecified, node, source!)
-                        .replace('export const fontDefinitions = configureFonts(', 'const fontDefinitions = ')
-                        .replace('});', '};');
+            const isExported = ts.isVariableStatement(node)
+                && node.modifiers?.some(({kind}) => kind === ts.SyntaxKind.ExportKeyword);
 
-                    transpiledFonts = ts.transpileModule(functionSource, {}).outputText
-                        .replace('"use strict";\n', '')
-                        .replace('var fontDefinitions = ', '')
-                        .replace('const fontDefinitions = ', '');
+            if (!isExported) {
+                return;
+            }
+
+            for (const declaration of node.declarationList.declarations) {
+                const {initializer, name} = declaration;
+
+                if (
+                    ts.isIdentifier(name)
+                    && name.text === 'fontDefinitions'
+                    && initializer
+                    && ts.isCallExpression(initializer)
+                    && ts.isIdentifier(initializer.expression)
+                    && initializer.expression.text === 'configureFonts'
+                ) {
+                    [argument] = initializer.arguments;
                 }
             }
         });
 
+        if (!argument) {
+            return null;
+        }
+
+        const code = ts.transpileModule(`return (${printer.printNode(ts.EmitHint.Expression, argument, source!)});`, {}).outputText
+            .replace('"use strict";\n', '');
+
         // eslint-disable-next-line @typescript-eslint/no-implied-eval, no-new-func, @typescript-eslint/no-unsafe-call
-        const fontDefinitions: FontDefinition<Record<string, FontItem[]>> = new Function(`return ${transpiledFonts}`)();
+        return new Function(code)() as FontConfig;
+    }
 
-        let css = '';
+    /**
+     * Generate the font css.
+     * Every family gets one `@font-face` rule per file entry; identical rules are written only once.
+     */
+    generate() {
+        const config = this.readConfig();
+        const rules = new Set<string>();
 
-        for (const [fontName, fontInfo] of Object.entries(fontDefinitions)) {
-            for (const font of fontInfo) {
-                let fonts = [];
+        for (const [family, faces] of Object.entries(config?.families ?? {})) {
+            for (const face of faces) {
+                const sources = [face.src].flat().map(src => this.getUrlString(src));
 
-                if (Array.isArray(font.src)) {
-                    fonts = font.src.map(src => this.getUrlString(src));
-                } else {
-                    fonts = [this.getUrlString(font.src)];
-                }
-
-                css += this.singleLineString`@font-face {
-                    font-display: ${font.fontDisplay};
-                    font-family: '${fontName}';
-                    src: ${fonts.join(', ')};
-                    font-weight: ${font.fontWeight};
-                    font-style: ${font.fontStyle};
-                }`;
+                rules.add(this.singleLineString`@font-face {
+                    font-display: ${face.fontDisplay};
+                    font-family: '${family}';
+                    src: ${sources.join(', ')};
+                    font-weight: ${face.fontWeight};
+                    font-style: ${face.fontStyle};
+                }`);
             }
         }
 
         // eslint-disable-next-line security/detect-non-literal-fs-filename, n/no-sync
-        fs.writeFileSync(this.outputPath, css);
+        fs.writeFileSync(this.outputPath, Array.from(rules).join(''));
     }
 }
