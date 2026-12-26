@@ -1,7 +1,7 @@
 import React from 'react';
 
 import {getFontThemeList, preloadFonts} from '../../src/index';
-import {fileType, fontsDefault, fullError, multipleFiles, noPreload} from '../fixtures/fontDefinitions';
+import {fileType, fontsDefault, fullError, multipleFiles, noPreload, sharedFamily} from '../fixtures/fontDefinitions';
 
 describe('Preload Tag Generation', () => {
     context('Preload Fonts', () => {
@@ -46,6 +46,13 @@ describe('Preload Tag Generation', () => {
             cy.get('head').find('link').should('have.length', 1);
             cy.get('head').find('link').should('have.attr', 'href', '/fonts/lato-bold.woff2');
             cy.get('head').find('link').should('have.attr', 'type', 'font/woff2');
+        });
+
+        it('Should preload every file only once.', () => {
+            cy.mount(<head>{preloadFonts(sharedFamily)}</head>);
+            cy.get('head').find('link').should('have.length', 2);
+            cy.get('head').find('link').eq(0).should('have.attr', 'href', '/fonts/lato-bold.woff2');
+            cy.get('head').find('link').eq(1).should('have.attr', 'href', '/fonts/lato-regular.woff2');
         });
 
         it('Should throw if fonts cant get parsed', () => {
@@ -96,6 +103,32 @@ describe('Preload Tag Generation', () => {
             expect(fontList.SourceSansPro).to.equal("'SourceSansPro', Arial, sans-serif");
             expect(fontList.TimesNewRoman).to.be.a('string');
             expect(fontList.TimesNewRoman).to.equal("'TimesNewRoman', Arial, sans-serif");
+        });
+
+        it('Should give every usage the family it names', () => {
+            expect(getFontThemeList(sharedFamily)).to.deep.equal({
+                Headline: "'Lato', Arial, sans-serif",
+                Paragraph: "'Lato', Arial, sans-serif",
+                Quote: "'Nunito', Arial, sans-serif"
+            });
+        });
+    });
+
+    context('Generate Font CSS', () => {
+        it('Should write one @font-face rule per family file, under the family name', () => {
+            cy.task<string>('generateFontCss', 'cypress/fixtures/generator/globalStyles.ts').then(css => {
+                const rules = css.match(/@font-face \{[^}]*\}/gu) ?? [];
+
+                expect(rules, 'rules').to.have.length(3);
+                expect(rules[0]).to.equal("@font-face { font-display: swap; font-family: 'Lato'; src: url('/fonts/lato-bold.woff2') format('woff2'); font-weight: bold; font-style: normal; }");
+                expect(rules[1]).to.equal("@font-face { font-display: swap; font-family: 'Lato'; src: url('/fonts/lato-italic.woff2') format('woff2'), url('/fonts/lato-italic.woff') format('woff'); font-weight: 100 900; font-style: italic; }");
+                expect(rules[2]).to.equal("@font-face { font-display: optional; font-family: 'Nunito'; src: url('/fonts/nunito-regular.woff2') format('woff2'); font-weight: normal; font-style: normal; }");
+                expect(css).not.to.contain('Headline');
+            });
+        });
+
+        it('Should write an empty file without a fontDefinitions export', () => {
+            cy.task<string>('generateFontCss', 'cypress/fixtures/fontDefinitions.ts').should('equal', '');
         });
     });
 });
