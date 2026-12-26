@@ -40,7 +40,7 @@ export interface FontConfig<
  * The `FontList` type is the theme object `getFontThemeList` creates: every usage with the `font-family` value of its family.
  */
 export type FontList<Config extends FontConfig> = {
-    [Usage in keyof Config['usages']]: `'${Config['usages'][Usage]}', Arial, sans-serif`;
+    [Usage in keyof Config['usages']]: `'${Config['usages'][Usage]}', system-ui, sans-serif`;
 };
 
 /**
@@ -77,7 +77,7 @@ export const configureFonts = <
  * ```
  */
 export const getFontThemeList = <Config extends FontConfig>(config: Config): FontList<Config> => Object.fromEntries(
-    Object.entries(config.usages).map(([usage, family]) => [usage, `'${family}', Arial, sans-serif`])
+    Object.entries(config.usages).map(([usage, family]) => [usage, `'${family}', system-ui, sans-serif`])
 ) as FontList<Config>;
 
 interface Options {
