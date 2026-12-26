@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2.0.1](https://github.com/nfqde/nfq-next-fonts/compare/v2.0.0...v2.0.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **fallback:** fix fallback fonts to system-ui ([#47](https://github.com/nfqde/nfq-next-fonts/issues/47)) ([0b35476](https://github.com/nfqde/nfq-next-fonts/commit/0b3547630899896cf652178d7719694985ec4561))
+
 ## [2.0.0](https://github.com/nfqde/nfq-next-fonts/compare/v1.7.3...v2.0.0) (2026-12-26)
 
 
