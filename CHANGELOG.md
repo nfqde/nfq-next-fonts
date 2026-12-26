@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.0.0](https://github.com/nfqde/nfq-next-fonts/compare/v1.7.3...v2.0.0) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* **Fonts:** the flat configuration (every key a family named after its usage) is no longer supported; move the files into families and map the old keys under usages. The type FontDefinition is replaced by FontConfig and FontFamilies, and the theme values name the family ('Lato', Arial, sans-serif) instead of the usage.
+
+### Features
+
+* **Fonts:** define each font family once and map the usages to it ([#44](https://github.com/nfqde/nfq-next-fonts/issues/44)) ([82a7ff8](https://github.com/nfqde/nfq-next-fonts/commit/82a7ff8584f7ff586b03112dbc14a8cb45de1a62))
+
 ### [1.7.3](https://github.com/nfqde/nfq-next-fonts/compare/v1.7.2...v1.7.3) (2026-12-25)
 
 
