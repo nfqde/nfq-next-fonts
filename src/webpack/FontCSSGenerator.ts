@@ -76,7 +76,7 @@ export class FontCSSGenerator {
 
     /**
      * Reads the font configuration from the global styles file.
-     * It finds `export const fontDefinitions = configureFonts({...});` in the syntax tree, takes the argument of the call and evaluates it on its own.
+     * It parses only this file (no TypeScript program, no imports resolved), finds `export const fontDefinitions = configureFonts({...});` in the syntax tree, takes the argument of the call and evaluates it on its own.
      * The argument has to be written as pure literals, because nothing else of the file is evaluated.
      *
      * @returns The font configuration, or null when the file has no `fontDefinitions` export in this form.
@@ -87,12 +87,14 @@ export class FontCSSGenerator {
      * ```
      */
     readConfig() {
-        const program = ts.createProgram([this.globalStylesPath], {});
-        const source = program.getSourceFile(this.globalStylesPath);
+        // Only this one file is parsed: no program, no type checking and none of the files it imports.
+        // eslint-disable-next-line security/detect-non-literal-fs-filename, n/no-sync
+        const text = fs.readFileSync(this.globalStylesPath, 'utf8');
+        const source = ts.createSourceFile(this.globalStylesPath, text, ts.ScriptTarget.Latest, true);
         const printer = ts.createPrinter({newLine: ts.NewLineKind.LineFeed});
         let argument: ts.Expression | undefined;
 
-        ts.forEachChild(source!, node => {
+        ts.forEachChild(source, node => {
             const isExported = ts.isVariableStatement(node)
                 && node.modifiers?.some(({kind}) => kind === ts.SyntaxKind.ExportKeyword);
 
@@ -120,7 +122,7 @@ export class FontCSSGenerator {
             return null;
         }
 
-        const code = ts.transpileModule(`return (${printer.printNode(ts.EmitHint.Expression, argument, source!)});`, {}).outputText
+        const code = ts.transpileModule(`return (${printer.printNode(ts.EmitHint.Expression, argument, source)});`, {}).outputText
             .replace('"use strict";\n', '');
 
         // eslint-disable-next-line @typescript-eslint/no-implied-eval, no-new-func, @typescript-eslint/no-unsafe-call
